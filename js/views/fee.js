@@ -28,7 +28,7 @@ VIEWS.fee = async () => {
         `<div class="grid2" style="grid-template-columns:1fr 1fr"><label class="f">Từ ngày<input type="date" id="f_from" value="${F.from}"></label><label class="f">Đến ngày<input type="date" id="f_to" value="${F.to}"></label></div>`}
       ${r.planned.length ? `<label class="row small" style="gap:8px;font-weight:500;align-items:flex-start"><input type="checkbox" id="f_inc" ${F.incPlanned?'checked':''} style="margin-top:4px"> <span>Tính cả ${r.planned.length} buổi chưa đánh dấu (thu trước theo lịch)</span></label>` : ''}
       <div class="grid2" style="grid-template-columns:1fr 1.4fr">
-        <label class="f">Điều chỉnh (±đ)<input type="number" id="f_adj" value="${esc(F.adj||'')}" step="10000" placeholder="0"></label>
+        <label class="f">Điều chỉnh (±đ)<input type="number" id="f_adj" value="${esc(F.adj||'')}" step="1" placeholder="0"></label>
         <label class="f">Lý do điều chỉnh<input type="text" id="f_adjn" value="${esc(F.adjNote)}" maxlength="80" placeholder="VD: tài liệu, giảm trừ…"></label>
       </div>
     </div>

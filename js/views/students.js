@@ -52,7 +52,7 @@ function studentForm(s){
           <div class="row"><input type="text" id="s_newsub" placeholder="Môn khác…" style="flex:1;min-width:140px"><button type="button" class="btn sm" id="s_addsub">Thêm môn</button></div>
         </div>
         <div class="grid2">
-          <label class="f">Học phí mặc định mỗi buổi (đ)<input type="number" id="s_fee" value="${esc(s.fee)}" min="0" step="10000" required></label>
+          <label class="f">Học phí mặc định mỗi buổi (đ)<input type="number" id="s_fee" value="${esc(s.fee)}" min="0" step="1" required></label>
           <label class="f">Bắt đầu dạy từ<input type="date" id="s_start" value="${esc(s.startDate)}"></label>
         </div>
         <div class="stack" style="gap:8px">
@@ -64,7 +64,7 @@ function studentForm(s){
             <input type="time" data-sl="${i}" data-k="t1" value="${esc(sl.t1)}" aria-label="Giờ bắt đầu" required>
             <input type="time" data-sl="${i}" data-k="t2" value="${esc(sl.t2)}" aria-label="Giờ kết thúc" required>
             <select data-sl="${i}" data-k="sub" aria-label="Môn">${(s.subjects.length?s.subjects:['']).map(x=>`<option value="${esc(x)}" ${sl.sub===x?'selected':''}>${esc(x||'Chọn môn trước')}</option>`).join('')}</select>
-            <input type="number" data-sl="${i}" data-k="fee" value="${sl.fee!=null&&sl.fee!==''?esc(sl.fee):''}" min="0" step="10000" placeholder="${esc(Number(s.fee||0).toLocaleString('vi-VN'))}" aria-label="Giá buổi này (đ)">
+            <input type="number" data-sl="${i}" data-k="fee" value="${sl.fee!=null&&sl.fee!==''?esc(sl.fee):''}" min="0" step="1" placeholder="${esc(Number(s.fee||0).toLocaleString('vi-VN'))}" aria-label="Giá buổi này (đ)">
             <button type="button" class="btn sm ghost del" data-delslot="${i}" aria-label="Xóa buổi">Xóa</button>
           </div>`).join('') || '<div class="small muted">Chưa có buổi nào trong tuần.</div>'}
           <div><button type="button" class="btn sm" id="s_addslot">+ Thêm buổi trong tuần</button></div>

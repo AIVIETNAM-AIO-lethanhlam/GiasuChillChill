@@ -83,7 +83,7 @@ function openMakeup(pre={}){
           <label class="f">Môn<select id="m_sub">${(st?.subjects||[]).map(x=>`<option ${x===(pre.sub)?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
           <label class="f">Từ<input type="time" id="m_t1" value="${esc(pre.t1||'18:00')}" required></label>
           <label class="f">Đến<input type="time" id="m_t2" value="${esc(pre.t2||'19:30')}" required></label>
-          <label class="f">Giá buổi này (đ)<input type="number" id="m_fee" min="0" step="10000" value="${esc(pre.fee!=null&&pre.fee!==''?pre.fee:(st?.fee||0))}" required></label>
+          <label class="f">Giá buổi này (đ)<input type="number" id="m_fee" min="0" step="1" value="${esc(pre.fee!=null&&pre.fee!==''?pre.fee:(st?.fee||0))}" required></label>
         </div>
         <label class="f">Ghi chú<input type="text" id="m_note" maxlength="200" value="${esc(pre.note||'')}" placeholder="VD: bù buổi nghỉ lễ"></label>
         <div class="err" id="m_err" role="alert"></div>
