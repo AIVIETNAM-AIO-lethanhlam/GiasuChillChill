@@ -12,6 +12,8 @@ async function openSession(key, d){
   const p = {reason: s.p?.reason||'', note: s.p?.note||''};
   if(!pr.note && p.note) pr.note=p.note;
   let status = s.s; let confirmDel=false;
+  const fee0 = feeOf(s); let feeVal = String(fee0);
+  const schedFee = s.sfee!=null ? s.sfee : Number(st?.fee||0);
   const draw = () => {
     const opts=[...new Set([...(st?.subjects||[]), ...pr.subs])];
     openModal(`
@@ -24,6 +26,10 @@ async function openSession(key, d){
         ${status==='off_s'||status==='off_t' ? `
           <label class="f">Lý do nghỉ<input type="text" id="p_reason" value="${esc(p.reason)}" maxlength="120" placeholder="VD: ốm, đi thi, về quê…"></label>
           <div class="row"><button type="button" class="btn sm" id="p_makeup">+ Xếp buổi dạy bù</button><span class="small muted">Buổi nghỉ không tính học phí.</span></div>` : `
+        <div class="stack" style="gap:6px">
+          <label class="f">${status==='done'?'Học phí buổi này (đ)':'Học phí dự kiến buổi này (đ)'}<input type="number" id="p_fee" value="${esc(feeVal)}" min="0" step="1" required></label>
+          <span class="small muted">Giá theo lịch: ${money(schedFee)}.${status==='done'?' Sửa số tiền ở đây thì Thu nhập và Học phí cập nhật theo.':' Số tiền này sẽ được tính khi bạn đánh dấu "Đã dạy".'}${Number(feeVal)!==schedFee?` <button type="button" class="btn sm ghost" id="p_feereset" style="padding:.1em .4em">Dùng lại giá theo lịch</button>`:''}</span>
+        </div>
         <div class="stack" style="gap:12px">
           <span class="eyebrow">Tiến độ buổi học <span style="text-transform:none;letter-spacing:0;font-weight:500">· lưu vào bảng Tiến độ</span></span>
           <div class="stack" style="gap:6px"><span class="f" style="font-size:.85rem;font-weight:600;color:var(--muted)">Môn học</span>
@@ -38,15 +44,18 @@ async function openSession(key, d){
           ${confirmDel?`<div class="confirm-box"><b>Xóa buổi dạy bù ngày ${fmtFull(s.d)}?</b><div class="row"><button type="button" class="btn sm danger" id="p_delyes">Xóa</button><button type="button" class="btn sm" id="p_delno">Giữ lại</button></div></div>`:''}`:''}
       </div>
       <div class="mf"><button type="button" class="btn" data-close>Hủy</button><button type="submit" class="btn primary">Lưu buổi học</button></div></form>`);
-    const read = () => { const g=id=>$(id)?.value; if($('#p_reason')) p.reason=g('#p_reason'); if($('#p_lesson')){ pr.lesson=g('#p_lesson'); pr.hw=g('#p_hw'); pr.note=g('#p_note'); } };
+    const read = () => { const g=id=>$(id)?.value; if($('#p_fee')) feeVal=g('#p_fee'); if($('#p_reason')) p.reason=g('#p_reason'); if($('#p_lesson')){ pr.lesson=g('#p_lesson'); pr.hw=g('#p_hw'); pr.note=g('#p_note'); } };
     $$('[data-st]').forEach(b=>b.onclick=()=>{ read(); status=b.dataset.st; draw(); });
     $$('[data-psub]').forEach(b=>b.onclick=()=>{ read(); const n=b.dataset.psub; pr.subs = pr.subs.includes(n)? pr.subs.filter(x=>x!==n) : [...pr.subs,n]; draw(); });
     $$('[data-hwp]').forEach(b=>b.onclick=()=>{ read(); pr.hwPrev = pr.hwPrev===b.dataset.hwp?'':b.dataset.hwp; draw(); });
     const mkb=$('#p_makeup'); if(mkb) mkb.onclick=async()=>{ read(); await commit(); openMakeup({sid:s.sid, sub:s.sub, t1:s.t1, t2:s.t2, fee:feeOf(s), from:s.key, fromD:s.d}); };
+    const fr=$('#p_feereset'); if(fr) fr.onclick=()=>{ read(); feeVal=String(schedFee); draw(); };
     const del=$('#p_del'); if(del) del.onclick=()=>{ read(); confirmDel=true; draw(); };
     const dy=$('#p_delyes'); if(dy) dy.onclick=async()=>{ const i=rows.findIndex(r=>r.key===s.key); if(i>=0) rows.splice(i,1); await deleteRecord(s); closeModal(); toast('Đã xóa buổi dạy bù'); renderMain(); };
     const dn=$('#p_delno'); if(dn) dn.onclick=()=>{ confirmDel=false; draw(); };
-    $('#sessForm').onsubmit = async e => { e.preventDefault(); read(); await commit(); closeModal(); toast(`Đã lưu: ${STATUS[status].label}`); renderMain(); };
+    $('#sessForm').onsubmit = async e => { e.preventDefault(); read();
+      if($('#p_fee') && (feeVal==='' || isNaN(feeVal) || Number(feeVal)<0)) { toast('Nhập học phí là số không âm.'); return; }
+      await commit(); closeModal(); toast(`Đã lưu: ${STATUS[status].label}`); renderMain(); };
   };
   const commit = async () => {
     const off = status==='off_s'||status==='off_t';
@@ -57,7 +66,8 @@ async function openSession(key, d){
       if(row) Object.assign(row, pr); else { row=pr; rows.push(pr); sortRows(rows); }
     }
     const clean={}; if(off && p.reason.trim()) clean.reason=p.reason.trim(); 
-    await updateSession(s, {s:status, p: Object.keys(clean).length?clean:null});
+    const changedFee = (!off && feeVal!=='' && Number(feeVal)!==fee0) ? Number(feeVal) : null;
+    await updateSession(s, {s:status, p: Object.keys(clean).length?clean:null}, changedFee);
   };
   draw();
 }

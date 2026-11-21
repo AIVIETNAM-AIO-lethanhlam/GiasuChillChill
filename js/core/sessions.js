@@ -35,13 +35,18 @@ async function sessionsInRange(from, to){
   return all.filter(s=>s.d>=from && s.d<=to);
 }
 const feeOf = s => (s.fee!=null ? Number(s.fee) : (s.sfee!=null ? Number(s.sfee) : Number(stuById(s.sid)?.fee||0)));
-async function updateSession(sess, patch){
+async function updateSession(sess, patch, feeVal){
   const ym=sess.d.slice(0,7); const md=await getMonth(ym);
   const rec = md.ss[sess.key] || {sid:sess.sid, d:sess.d, t1:sess.t1, t2:sess.t2, sub:sess.sub};
   Object.assign(rec, patch);
   if(patch.s){
     if(patch.s==='done'){ if(rec.fee==null) rec.fee = feeOf(Object.assign({}, sess, {fee:null})); }
     else delete rec.fee;
+  }
+  // Sửa học phí riêng cho buổi này: buổi đã dạy lưu vào fee (số tiền tính học phí), buổi chưa dạy lưu vào sfee (giá dự kiến).
+  if(feeVal!=null && feeVal!=='' && !isNaN(feeVal)){
+    const v=Math.max(0, Number(feeVal));
+    if((rec.s||'planned')==='done') rec.fee=v; else if(rec.s!=='off_s' && rec.s!=='off_t') rec.sfee=v;
   }
   md.ss[sess.key]=rec;
   saveMonth(ym);

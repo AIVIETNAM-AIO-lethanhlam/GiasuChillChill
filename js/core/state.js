@@ -6,7 +6,7 @@ const App = {
   calYM: curYM(), calFilter:'',
   incYM: curYM(),
   prog: { sid:'', ym: curYM() },
-  fee: { sid:'', mode:'month', ym: curYM(), from: curYM()+'-01', to: todayStr(), incPlanned:false, adj:0, adjNote:'' },
+  fee: { sid:'', from: curYM()+'-01', to: todayStr(), incPlanned:false, adj:0, adjNote:'' },
   stuFilter:'active'
 };
 const stuById = id => App.students.find(s=>s.id===id);

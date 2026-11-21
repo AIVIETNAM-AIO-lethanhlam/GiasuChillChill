@@ -3,9 +3,8 @@
 
 async function computeFee(){
   const F=App.fee; const st=stuById(F.sid);
-  let from, to, label;
-  if(F.mode==='month'){ const [y,m]=F.ym.split('-').map(Number); from=`${F.ym}-01`; to=`${F.ym}-${pad(new Date(y,m,0).getDate())}`; label=ymLabel(F.ym); }
-  else { from=F.from; to=F.to; if(from>to) [from,to]=[to,from]; label=`${fmtFull(from)} – ${fmtFull(to)}`; }
+  let from=F.from, to=F.to; if(from>to) [from,to]=[to,from];
+  const label=`${fmtFull(from)} – ${fmtFull(to)}`;
   const ss=(await sessionsInRange(from,to)).filter(s=>s.sid===st.id);
   const done=ss.filter(s=>s.s==='done'); const planned=ss.filter(s=>s.s==='planned'); const off=ss.filter(s=>s.s==='off_s'||s.s==='off_t');
   const charged = F.incPlanned ? [...done,...planned].sort((a,b)=>(a.d+a.t1).localeCompare(b.d+b.t1)) : done;
@@ -23,9 +22,13 @@ VIEWS.fee = async () => {
   <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px;align-items:start">
     <div class="card stack">
       <label class="f">Học sinh<select id="f_sid">${App.students.map(s=>`<option value="${s.id}" ${s.id===F.sid?'selected':''}>${esc(s.name)} · L${esc(s.grade)}</option>`).join('')}</select></label>
-      <div class="tabs"><button type="button" data-fm="month" class="${F.mode==='month'?'on':''}">Theo tháng</button><button type="button" data-fm="range" class="${F.mode==='range'?'on':''}">Từ ngày – đến ngày</button></div>
-      ${F.mode==='month' ? `<label class="f">Tháng<input type="month" id="f_ym" value="${F.ym}"></label>` :
-        `<div class="grid2" style="grid-template-columns:1fr 1fr"><label class="f">Từ ngày<input type="date" id="f_from" value="${F.from}"></label><label class="f">Đến ngày<input type="date" id="f_to" value="${F.to}"></label></div>`}
+      <div class="grid2" style="grid-template-columns:1fr 1fr"><label class="f">Tính từ ngày<input type="date" id="f_from" value="${F.from}"></label><label class="f">Đến ngày<input type="date" id="f_to" value="${F.to}"></label></div>
+      <div class="row" style="gap:6px"><span class="small muted">Chọn nhanh:</span>
+        <button type="button" class="chip" data-fp="thismonth">Tháng này</button>
+        <button type="button" class="chip" data-fp="lastmonth">Tháng trước</button>
+        <button type="button" class="chip" data-fp="totoday">Đầu tháng đến hôm nay</button>
+        ${r.st.startDate?`<button type="button" class="chip" data-fp="start">Từ ngày bắt đầu học</button>`:''}
+      </div>
       ${r.planned.length ? `<label class="row small" style="gap:8px;font-weight:500;align-items:flex-start"><input type="checkbox" id="f_inc" ${F.incPlanned?'checked':''} style="margin-top:4px"> <span>Tính cả ${r.planned.length} buổi chưa đánh dấu (thu trước theo lịch)</span></label>` : ''}
       <div class="grid2" style="grid-template-columns:1fr 1.4fr">
         <label class="f">Điều chỉnh (±đ)<input type="number" id="f_adj" value="${esc(F.adj||'')}" step="1" placeholder="0"></label>
@@ -41,9 +44,10 @@ VIEWS.fee = async () => {
       </div>
       <div class="tbl-wrap"><table>
         <thead><tr><th>Ngày</th><th>Môn</th><th>Tình trạng</th><th class="r">Tiền</th></tr></thead>
-        <tbody>${r.ss.length ? r.ss.map(s=>{ const inc=r.charged.includes(s); return `<tr style="${inc?'':'opacity:.55'}"><td>${fmtD(s.d)}${s.mk?' <span class="pill mk">bù</span>':''}</td><td>${esc(s.sub)}</td><td><span class="pill ${s.s}">${STATUS[s.s].short}</span></td><td class="r">${inc?money(feeOf(s)):'—'}</td></tr>`; }).join('') : '<tr><td colspan="4" class="muted">Không có buổi nào trong khoảng này.</td></tr>'}</tbody>
+        <tbody>${r.ss.length ? r.ss.map(s=>{ const inc=r.charged.includes(s); return `<tr data-sess="${esc(s.key)}" data-d="${s.d}" title="Bấm để sửa buổi học hoặc học phí buổi này" style="cursor:pointer;${inc?'':'opacity:.55'}"><td>${fmtD(s.d)}${s.mk?' <span class="pill mk">bù</span>':''}</td><td>${esc(s.sub)}</td><td><span class="pill ${s.s}">${STATUS[s.s].short}</span></td><td class="r">${inc?money(feeOf(s)):'—'} <span class="muted" aria-hidden="true">✎</span></td></tr>`; }).join('') : '<tr><td colspan="4" class="muted">Không có buổi nào trong khoảng này.</td></tr>'}</tbody>
         <tfoot>${r.adj?`<tr><td colspan="3">Điều chỉnh${F.adjNote?` (${esc(F.adjNote)})`:''}</td><td class="r">${r.adj>0?'+':''}${money(r.adj)}</td></tr>`:''}<tr><td colspan="3">Tổng học phí · ${r.charged.length} buổi</td><td class="r">${money(r.total)}</td></tr></tfoot>
       </table></div>
+      <p class="small muted">Bấm vào một buổi trong bảng để sửa học phí của buổi đó.</p>
       ${r.planned.length && !F.incPlanned ? `<p class="small" style="color:var(--warn)">Còn ${r.planned.length} buổi chưa đánh dấu nên chưa tính. Đánh dấu ở Lịch dạy, hoặc tích ô “Tính cả buổi chưa đánh dấu”.</p>`:''}
       <button class="btn primary" id="f_make" ${r.charged.length||r.adj?'':'disabled'}>Tạo thông báo học phí</button>
       ${!App.profile.qr?`<p class="small muted">Chưa có mã QR nhận tiền. <a href="#settings" data-go="settings" style="color:var(--accent);font-weight:600">Thêm trong Cài đặt</a> để thông báo có QR.</p>`:''}
@@ -54,8 +58,14 @@ AFTER.fee = () => {
   const F=App.fee;
   const on=(id,ev,fn)=>{ const el=$(id); if(el) el[ev]=fn; };
   on('#f_sid','onchange',e=>{ F.sid=e.target.value; F.adj=0; F.adjNote=''; renderMain(); });
-  $$('[data-fm]').forEach(b=>b.onclick=()=>{ F.mode=b.dataset.fm; renderMain(); });
-  on('#f_ym','onchange',e=>{ if(e.target.value){ F.ym=e.target.value; renderMain(); } });
+  $$('[data-fp]').forEach(b=>b.onclick=()=>{
+    const t=todayStr(), ym=curYM(), lastDay=y=>{ const [a,m]=y.split('-').map(Number); return `${y}-${pad(new Date(a,m,0).getDate())}`; };
+    const k=b.dataset.fp;
+    if(k==='thismonth'){ F.from=`${ym}-01`; F.to=lastDay(ym); }
+    else if(k==='lastmonth'){ const p=addMonths(ym,-1); F.from=`${p}-01`; F.to=lastDay(p); }
+    else if(k==='totoday'){ F.from=`${ym}-01`; F.to=t; }
+    else if(k==='start'){ const st=stuById(F.sid); if(st?.startDate){ F.from=st.startDate; F.to=t; } }
+    renderMain(); });
   on('#f_from','onchange',e=>{ if(e.target.value){ F.from=e.target.value; renderMain(); } });
   on('#f_to','onchange',e=>{ if(e.target.value){ F.to=e.target.value; renderMain(); } });
   on('#f_inc','onchange',e=>{ F.incPlanned=e.target.checked; renderMain(); });
@@ -65,7 +75,7 @@ AFTER.fee = () => {
 };
 function showInvoice(r){
   const P=App.profile; const st=r.st;
-  const ck = `HP ${noAccent(st.name)} ${App.fee.mode==='month'?'T'+Number(App.fee.ym.slice(5))+'/'+App.fee.ym.slice(0,4):fmtDD(r.from)+'-'+fmtDD(r.to)}`.toUpperCase();
+  const ck = `HP ${noAccent(st.name)} ${fmtDD(r.from)+'-'+fmtDD(r.to)}`.toUpperCase();
   const groups = feeGroups(r.charged);
   const root=$('#modal-root');
   root.innerHTML = `<div class="inv-bg" id="invBg">
