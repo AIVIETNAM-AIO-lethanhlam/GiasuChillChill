@@ -14,7 +14,7 @@ function sessionsFromMonth(ym, md){
     for(const st of App.students){
       if(st.startDate && ds<st.startDate) continue;
       if(st.endDate && ds>st.endDate) continue;
-      for(const sl of (st.slots||[])){
+      for(const sl of slotsOn(st, ds)){
         if(Number(sl.dow)!==dow) continue;
         const key=`${st.id}_${ds}_${sl.id}`; seen.add(key);
         out.push(mkSession(key, md.ss[key], {sid:st.id, d:ds, t1:sl.t1, t2:sl.t2, sub:sl.sub, sfee: slotFee(st, sl)}));

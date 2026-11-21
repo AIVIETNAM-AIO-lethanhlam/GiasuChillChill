@@ -6,6 +6,7 @@ document.addEventListener('click', async e=>{
   const ss=e.target.closest('[data-sess]'); if(ss && !e.target.closest('.modal')) return openSession(ss.dataset.sess, ss.dataset.d);
   const am=e.target.closest('[data-addmk]'); if(am) return openMakeup({d:am.dataset.addmk});
   const ed=e.target.closest('[data-edit]'); if(ed) return studentForm(stuById(ed.dataset.edit));
+  const rs=e.target.closest('[data-resched]'); if(rs) return scheduleForm(stuById(rs.dataset.resched));
   const gp=e.target.closest('[data-goprog]'); if(gp){ App.prog.sid=gp.dataset.goprog; return goView('progress'); }
   const gf=e.target.closest('[data-gofee]'); if(gf){ App.fee.sid=gf.dataset.gofee; return goView('fee'); }
   const go=e.target.closest('[data-go]'); if(go){ e.preventDefault(); return goView(go.dataset.go); }
