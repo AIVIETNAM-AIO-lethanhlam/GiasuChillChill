@@ -9,6 +9,7 @@ const App = {
   fee: { sid:'', from: curYM()+'-01', to: todayStr(), incPlanned:false, adj:0, adjNote:'' },
   stuFilter:'active'
 };
+const normGrade = g => String(g??'').trim().replace(/^l(ớ|o)p\s*/i,'');
 const stuById = id => App.students.find(s=>s.id===id);
 /* Lịch học theo thời gian: st.slots là lịch ban đầu, st.sched = [{from:'YYYY-MM-DD', slots:[...]}] là các lần đổi lịch. */
 const schedList = st => [...(st.sched||[])].filter(c=>c && c.from).sort((a,b)=>a.from.localeCompare(b.from));

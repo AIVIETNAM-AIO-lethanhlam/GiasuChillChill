@@ -34,6 +34,11 @@ function studentForm(s){
   const isNew=!s;
   s = s ? JSON.parse(JSON.stringify(s)) : {id:uid(), name:'', grade:'', subjects:[], fee:200000, slots:[], startDate:todayStr(), endDate:'', parent:'', phone:'', note:'', color:COLORS[App.students.length%COLORS.length]};
   if(!s.slots) s.slots=[];
+  s.grade=normGrade(s.grade);
+  // Nếu đã đổi lịch, ô lịch tuần sửa lịch đang áp dụng hôm nay (hoặc lần đổi gần nhất nếu tất cả đều ở tương lai thì vẫn là lịch ban đầu).
+  const curVer = isNew ? null : (s.sched||[]).find(c=>c.from===schedFromOn(s, todayStr())) || null;
+  const baseSlots = s.slots;
+  if(curVer) s.slots = JSON.parse(JSON.stringify(curVer.slots||[]));
   let confirmDel=false;
   const draw = () => {
     const subjOpts = (s.subjects.length?s.subjects:['']).map(x=>`<option ${x?'':'value=""'}>${esc(x)}</option>`);
@@ -56,7 +61,7 @@ function studentForm(s){
           <label class="f">Bắt đầu dạy từ<input type="date" id="s_start" value="${esc(s.startDate)}"></label>
         </div>
         <div class="stack" style="gap:8px">
-          <span style="font-size:.85rem;font-weight:600;color:var(--muted)">${schedList(s).length?'Lịch học ban đầu (trước lần đổi lịch đầu tiên)':'Lịch học hằng tuần'}</span>
+          <span style="font-size:.85rem;font-weight:600;color:var(--muted)">${curVer?`Lịch học hiện tại (áp dụng từ ${fmtFull(curVer.from)})`:(schedList(s).length?'Lịch học hiện tại (lịch ban đầu)':'Lịch học hằng tuần')}</span>
           ${!isNew?`<span class="small muted">Muốn đổi lịch từ một ngày cụ thể mà không ảnh hưởng các buổi trước đó, dùng nút <b>Đổi lịch học</b> ở thẻ học sinh.${schedList(s).length?` Đã đổi lịch ${schedList(s).length} lần, lần gần nhất từ ${fmtFull(schedList(s).slice(-1)[0].from)}.`:''}</span>`:''}
           <span class="small muted">Mỗi buổi có thể đặt giá riêng (VD: thứ 3 học 2 tiếng giá cao hơn). Để trống ô giá thì dùng học phí mặc định.</span>
           ${s.slots.length?'<div class="slot-h"><span>Thứ</span><span>Từ</span><span>Đến</span><span>Môn</span><span>Giá buổi này</span><span></span></div>':''}
@@ -108,7 +113,8 @@ function studentForm(s){
       if(!s.name.trim()) return err.textContent='Nhập tên học sinh.';
       if(!s.subjects.length) return err.textContent='Chọn ít nhất một môn dạy.';
       for(const sl of s.slots){ if(!sl.t1||!sl.t2) return err.textContent='Điền đủ giờ bắt đầu và kết thúc cho từng buổi.'; if(sl.t2<=sl.t1) return err.textContent='Giờ kết thúc phải sau giờ bắt đầu.'; if(!sl.sub) sl.sub=s.subjects[0]; if(sl.fee!=='' && sl.fee!=null && (isNaN(sl.fee)||sl.fee<0)) return err.textContent='Giá buổi phải là số không âm.'; }
-      s.name=s.name.trim(); s.grade=s.grade.trim();
+      s.name=s.name.trim(); s.grade=normGrade(s.grade);
+      if(curVer){ const v=(s.sched||[]).find(c=>c.from===curVer.from); if(v) v.slots=s.slots; s.slots=baseSlots; }
       const i=App.students.findIndex(x=>x.id===s.id);
       if(i>=0) App.students[i]=s; else App.students.push(s);
       Store.cache[K.students(App.u)].list=App.students;

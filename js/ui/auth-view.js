@@ -135,6 +135,7 @@ async function enterApp(u){
   App.profile = p || {displayName: (Store.mode==='supa' ? (Store.supaUser?.user_metadata?.name || (Store.supaUser?.email||'').split('@')[0]) : u), phone:'', bankName:'', bankAcc:'', bankOwner:'', qr:'', payNote:''};
   if(!p) Store.cache[K.profile(u)] = App.profile;
   App.students = (s && Array.isArray(s.list)) ? s.list : [];
+  App.students.forEach(x=>{ x.grade=normGrade(x.grade); });
   if(!s) Store.cache[K.students(u)] = {list:App.students};
   else Store.cache[K.students(u)].list = App.students;
   let hash=''; try{ hash=location.hash.replace('#',''); }catch(e){}

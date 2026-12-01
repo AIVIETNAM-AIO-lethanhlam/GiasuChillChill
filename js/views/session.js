@@ -7,7 +7,7 @@ async function openSession(key, d){
   const s = ss.find(x=>x.key===key); if(!s) return toast('Không tìm thấy buổi học này.');
   const st = stuById(s.sid);
   const rows = await getTable(ym, s.sid);
-  let row = rows.find(r=>r.key===s.key) || rows.find(r=>r.d===s.d && !r.key);
+  let row = rows.find(r=>r.key===s.key) || rows.find(r=>s.adopt && r.key===s.adopt) || rows.find(r=>r.d===s.d && !r.key);
   const pr = row ? Object.assign({}, row, {subs:[...(row.subs||[])]}) : rowFromSession(s);
   const p = {reason: s.p?.reason||'', note: s.p?.note||''};
   if(!pr.note && p.note) pr.note=p.note;

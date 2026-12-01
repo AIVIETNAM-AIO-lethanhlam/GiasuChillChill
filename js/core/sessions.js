@@ -1,13 +1,13 @@
 /* giasuchillchill — Sinh buổi học từ lịch tuần, ghi nhận trạng thái, dạy bù */
 'use strict';
 
-function mkSession(key, rec, base){
-  const src = rec ? Object.assign({}, base, {sid:rec.sid??base.sid, d:rec.d??base.d, t1:rec.t1??base.t1, t2:rec.t2??base.t2, sub:rec.sub??base.sub}) : base;
-  const sfee = (rec && rec.sfee!=null) ? rec.sfee : base.sfee;
-  return { key, sid:src.sid, d:src.d, t1:src.t1||'', t2:src.t2||'', sub:src.sub||'', sfee: (sfee!=null && sfee!=='') ? Number(sfee) : null, s: rec?.s || 'planned', mk: !!rec?.mk, p: rec?.p || null, fee: rec?.fee, note: rec?.note || '', from: rec?.from || '' };
+function mkSession(key, rec, base, adopt){
+  const src = (rec && !adopt) ? Object.assign({}, base, {sid:rec.sid??base.sid, d:rec.d??base.d, t1:rec.t1??base.t1, t2:rec.t2??base.t2, sub:rec.sub??base.sub}) : base;
+  const sfee = (rec && rec.sfee!=null && !adopt) ? rec.sfee : base.sfee;
+  return { key, adopt: adopt||'', sid:src.sid, d:src.d, t1:src.t1||'', t2:src.t2||'', sub:src.sub||'', sfee: (sfee!=null && sfee!=='') ? Number(sfee) : null, s: rec?.s || 'planned', mk: !!rec?.mk, p: rec?.p || null, fee: rec?.fee, note: rec?.note || '', from: rec?.from || '' };
 }
 function sessionsFromMonth(ym, md){
-  const out=[]; const seen=new Set();
+  const out=[]; const seen=new Set(); const gen=[];
   const [y,m]=ym.split('-').map(Number); const days=new Date(y,m,0).getDate();
   for(let d=1; d<=days; d++){
     const ds=`${ym}-${pad(d)}`; const dow=new Date(y,m-1,d).getDay();
@@ -17,13 +17,32 @@ function sessionsFromMonth(ym, md){
       for(const sl of slotsOn(st, ds)){
         if(Number(sl.dow)!==dow) continue;
         const key=`${st.id}_${ds}_${sl.id}`; seen.add(key);
-        if(md.ss[key] && md.ss[key].s==='del') continue; // buổi đã bị xóa khỏi lịch
-        out.push(mkSession(key, md.ss[key], {sid:st.id, d:ds, t1:sl.t1, t2:sl.t2, sub:sl.sub, sfee: slotFee(st, sl)}));
+        gen.push({key, base:{sid:st.id, d:ds, t1:sl.t1, t2:sl.t2, sub:sl.sub, sfee: slotFee(st, sl)}});
       }
     }
   }
+  // Ghi nhận của lịch cũ (khác mã buổi) cùng học sinh, cùng ngày: gắn vào buổi của lịch hiện tại thay vì hiện thành buổi trùng.
+  const spare={};
   for(const [key,rec] of Object.entries(md.ss)){
-    if(seen.has(key) || !rec || !stuById(rec.sid) || rec.s==='del') continue;
+    if(seen.has(key) || !rec || rec.mk || rec.s==='del' || !rec.sid || !rec.d) continue;
+    (spare[rec.sid+'|'+rec.d] ||= []).push(key);
+  }
+  const adopted=new Set();
+  for(const g of gen){
+    const own=md.ss[g.key];
+    if(own && own.s==='del') continue; // buổi đã bị xóa khỏi lịch
+    if(!own){
+      const cand=(spare[g.base.sid+'|'+g.base.d]||[]).find(k=>!adopted.has(k));
+      if(cand){
+        adopted.add(cand);
+        if(md.ss[cand].s==='del') continue;
+        out.push(mkSession(g.key, md.ss[cand], g.base, cand)); continue;
+      }
+    }
+    out.push(mkSession(g.key, own, g.base));
+  }
+  for(const [key,rec] of Object.entries(md.ss)){
+    if(seen.has(key) || adopted.has(key) || !rec || !stuById(rec.sid) || rec.s==='del') continue;
     if(!rec.mk && (rec.s||'planned')==='planned' && !rec.p) continue; // stale unedited record
     out.push(mkSession(key, rec, rec));
   }
@@ -38,6 +57,9 @@ async function sessionsInRange(from, to){
 const feeOf = s => (s.fee!=null ? Number(s.fee) : (s.sfee!=null ? Number(s.sfee) : Number(stuById(s.sid)?.fee||0)));
 async function updateSession(sess, patch, feeVal){
   const ym=sess.d.slice(0,7); const md=await getMonth(ym);
+  if(sess.adopt && !md.ss[sess.key] && md.ss[sess.adopt]){ // chuyển ghi nhận cũ sang mã buổi hiện tại
+    md.ss[sess.key]=Object.assign(md.ss[sess.adopt], {t1:sess.t1, t2:sess.t2, sub:sess.sub}); delete md.ss[sess.key].sfee; delete md.ss[sess.adopt];
+  }
   const rec = md.ss[sess.key] || {sid:sess.sid, d:sess.d, t1:sess.t1, t2:sess.t2, sub:sess.sub};
   Object.assign(rec, patch);
   if(patch.s){
@@ -61,7 +83,7 @@ async function addMakeup(data){
 }
 async function deleteRecord(sess){
   const ym=sess.d.slice(0,7); const md=await getMonth(ym);
-  delete md.ss[sess.key]; saveMonth(ym);
+  delete md.ss[sess.key]; if(sess.adopt) delete md.ss[sess.adopt]; saveMonth(ym);
 }
 /* Dọn dữ liệu sau khi đổi lịch: buổi của lịch cũ (đã đánh dấu trước khi đổi) nằm sau ngày đổi lịch
    được chuyển sang buổi của lịch mới cùng ngày, hoặc xóa nếu trùng. Buổi đã dạy mà ngày đó không còn lịch mới thì giữ lại dưới dạng buổi dạy bù. */
