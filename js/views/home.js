@@ -7,7 +7,7 @@ VIEWS.home = async () => {
   const prev = await sessionsForMonth(addMonths(ym,-1));
   const todays = ss.filter(s=>s.d===today && s.s!=='off_t');
   const pending = [...prev, ...ss].filter(s=>s.d<today && s.s==='planned');
-  const done = ss.filter(s=>s.s==='done');
+  const done = ss.filter(s=>isPaid(s.s));
   const planned = ss.filter(s=>s.s==='planned');
   const expected = [...done,...planned].reduce((a,s)=>a+feeOf(s),0);
   const earned = done.reduce((a,s)=>a+feeOf(s),0);

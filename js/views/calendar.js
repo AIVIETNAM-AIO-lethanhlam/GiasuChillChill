@@ -39,6 +39,7 @@ VIEWS.calendar = async () => {
     <span><i style="background:var(--plan)"></i>Theo lịch (${cnt('planned')})</span>
     <span><i style="background:var(--ok)"></i>Đã dạy (${cnt('done')})</span>
     <span><i style="background:var(--warn)"></i>HS nghỉ (${cnt('off_s')})</span>
+    <span><i style="background:var(--nb)"></i>Nghỉ không phép (${cnt('off_n')})</span>
     <span><i style="background:var(--bad)"></i>GS nghỉ (${cnt('off_t')})</span>
     <span><i style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--mk)"></i>Dạy bù (${ss.filter(s=>s.mk).length})</span>
   </div>

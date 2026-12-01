@@ -23,14 +23,15 @@ async function openSession(key, d){
       <form id="sessForm"><div class="mb">
         <div class="stack" style="gap:6px"><span class="eyebrow">Tình trạng buổi học</span>
           <div class="seg">${Object.keys(STATUS).map(k=>`<button type="button" class="${k} ${status===k?'on':''}" data-st="${k}">${STATUS[k].label}</button>`).join('')}</div></div>
-        ${status==='off_s'||status==='off_t' ? `
+        ${isFreeOff(status) ? `
           <label class="f">Lý do nghỉ<input type="text" id="p_reason" value="${esc(p.reason)}" maxlength="120" placeholder="VD: ốm, đi thi, về quê…"></label>
           <div class="row"><button type="button" class="btn sm" id="p_makeup">+ Xếp buổi dạy bù</button><span class="small muted">Buổi nghỉ không tính học phí.</span></div>` : `
+        ${status==='off_n'?`<label class="f">Ghi chú lý do (nếu có)<input type="text" id="p_reason" value="${esc(p.reason)}" maxlength="120" placeholder="VD: không đến, không liên lạc được…"></label>`:''}
         <div class="stack" style="gap:6px">
-          <label class="f">${status==='done'?'Học phí buổi này (đ)':'Học phí dự kiến buổi này (đ)'}<input type="number" id="p_fee" value="${esc(feeVal)}" min="0" step="1" required></label>
-          <span class="small muted">Giá theo lịch: ${money(schedFee)}.${status==='done'?' Sửa số tiền ở đây thì Thu nhập và Học phí cập nhật theo.':' Số tiền này sẽ được tính khi bạn đánh dấu "Đã dạy".'}${Number(feeVal)!==schedFee?` <button type="button" class="btn sm ghost" id="p_feereset" style="padding:.1em .4em">Dùng lại giá theo lịch</button>`:''}</span>
+          <label class="f">${status==='done'?'Học phí buổi này (đ)':status==='off_n'?'Học phí tính cho buổi nghỉ không phép (đ)':'Học phí dự kiến buổi này (đ)'}<input type="number" id="p_fee" value="${esc(feeVal)}" min="0" step="1" required></label>
+          <span class="small muted">Giá theo lịch: ${money(schedFee)}.${status==='done'?' Sửa số tiền ở đây thì Thu nhập và Học phí cập nhật theo.':status==='off_n'?' Nhập số tiền phụ huynh phải trả cho buổi này (có thể nhập 0). Buổi này được tính vào Thu nhập và Học phí.':' Số tiền này sẽ được tính khi bạn đánh dấu "Đã dạy".'}${Number(feeVal)!==schedFee?` <button type="button" class="btn sm ghost" id="p_feereset" style="padding:.1em .4em">Dùng lại giá theo lịch</button>`:''}</span>
         </div>
-        <div class="stack" style="gap:12px">
+        <div class="stack" style="gap:12px" ${status==='off_n'?'hidden':''}>
           <span class="eyebrow">Tiến độ buổi học <span style="text-transform:none;letter-spacing:0;font-weight:500">· lưu vào bảng Tiến độ</span></span>
           <div class="stack" style="gap:6px"><span class="f" style="font-size:.85rem;font-weight:600;color:var(--muted)">Môn học</span>
             <div class="row" style="gap:6px">${opts.map(n=>`<button type="button" class="chip subjchip ${pr.subs.includes(n)?'on':''}" data-psub="${esc(n)}" style="--c:${subjColor(n)}">${esc(n)}</button>`).join('')}</div></div>
@@ -45,7 +46,7 @@ async function openSession(key, d){
       </div>
       <div class="mf"><button type="button" class="btn" data-close>Hủy</button><button type="submit" class="btn primary">Lưu buổi học</button></div></form>`);
     const read = () => { const g=id=>$(id)?.value; if($('#p_fee')) feeVal=g('#p_fee'); if($('#p_reason')) p.reason=g('#p_reason'); if($('#p_lesson')){ pr.lesson=g('#p_lesson'); pr.hw=g('#p_hw'); pr.note=g('#p_note'); } };
-    $$('[data-st]').forEach(b=>b.onclick=()=>{ read(); status=b.dataset.st; draw(); });
+    $$('[data-st]').forEach(b=>b.onclick=()=>{ read(); const nx=b.dataset.st; if(nx==='off_n' && status!=='off_n' && s.s!=='off_n') feeVal=''; else if(status==='off_n' && nx!=='off_n' && feeVal==='') feeVal=String(fee0); status=nx; draw(); if(nx==='off_n'){ const f=$('#p_fee'); if(f) f.focus(); } });
     $$('[data-psub]').forEach(b=>b.onclick=()=>{ read(); const n=b.dataset.psub; pr.subs = pr.subs.includes(n)? pr.subs.filter(x=>x!==n) : [...pr.subs,n]; draw(); });
     $$('[data-hwp]').forEach(b=>b.onclick=()=>{ read(); pr.hwPrev = pr.hwPrev===b.dataset.hwp?'':b.dataset.hwp; draw(); });
     const mkb=$('#p_makeup'); if(mkb) mkb.onclick=async()=>{ read(); await commit(); openMakeup({sid:s.sid, sub:s.sub, t1:s.t1, t2:s.t2, fee:feeOf(s), from:s.key, fromD:s.d}); };
@@ -61,15 +62,15 @@ async function openSession(key, d){
       await commit(); closeModal(); toast(`Đã lưu: ${STATUS[status].label}`); renderMain(); };
   };
   const commit = async () => {
-    const off = status==='off_s'||status==='off_t';
+    const off = isAbsent(status);
     if(off){
       if(row && !row.lesson?.trim() && !row.hw?.trim() && !row.hwPrev && !row.note?.trim()){ const i=rows.indexOf(row); if(i>=0) rows.splice(i,1); row=null; }
     } else {
       pr.lesson=(pr.lesson||'').trim(); pr.hw=(pr.hw||'').trim(); pr.note=(pr.note||'').trim(); pr.key=s.key; if(!pr.d) pr.d=s.d;
       if(row) Object.assign(row, pr); else { row=pr; rows.push(pr); sortRows(rows); }
     }
-    const clean={}; if(off && p.reason.trim()) clean.reason=p.reason.trim(); 
-    const changedFee = (!off && feeVal!=='' && Number(feeVal)!==fee0) ? Number(feeVal) : null;
+    const clean={}; if(off && (p.reason||'').trim()) clean.reason=p.reason.trim(); 
+    const changedFee = status==='off_n' ? Number(feeVal) : ((!off && feeVal!=='' && Number(feeVal)!==fee0) ? Number(feeVal) : null);
     await updateSession(s, {s:status, p: Object.keys(clean).length?clean:null}, changedFee);
   };
   draw();

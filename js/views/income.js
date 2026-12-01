@@ -6,7 +6,7 @@ VIEWS.income = async () => {
   const ss = await sessionsForMonth(ym);
   const rows = App.students.map(st=>{
     const mine=ss.filter(s=>s.sid===st.id);
-    const done=mine.filter(s=>s.s==='done'), plan=mine.filter(s=>s.s==='planned'), off=mine.filter(s=>s.s==='off_s'||s.s==='off_t');
+    const done=mine.filter(s=>isPaid(s.s)), plan=mine.filter(s=>s.s==='planned'), off=mine.filter(s=>isFreeOff(s.s));
     const sum=a=>a.reduce((x,s)=>x+feeOf(s),0);
     return {st, done:done.length, plan:plan.length, off:off.length, mk:mine.filter(s=>s.mk).length, earned:sum(done), planned:sum(plan), lost:sum(off), total:sum(done)+sum(plan)};
   }).filter(r=>r.done+r.plan+r.off>0);
@@ -31,7 +31,7 @@ VIEWS.income = async () => {
       <td class="r"><b>${money(r.total)}</b></td></tr>`).join('')}</tbody>
     <tfoot><tr><td>Tổng</td><td></td><td class="r">${T.done}</td><td class="r">${T.plan}</td><td class="r">${T.off}</td><td></td><td class="r">${money(T.total)}</td></tr></tfoot>
   </table></div>
-  <p class="small muted" style="margin-top:10px">Dự kiến = (buổi đã dạy + buổi còn theo lịch) × học phí mỗi buổi. Buổi học sinh nghỉ hoặc gia sư nghỉ không được tính.</p>`
+  <p class="small muted" style="margin-top:10px">Dự kiến = (buổi đã dạy + buổi còn theo lịch) × học phí mỗi buổi. Buổi học sinh xin nghỉ hoặc gia sư nghỉ không được tính; buổi học sinh nghỉ không phép vẫn được tính theo số tiền bạn nhập (nằm trong cột Đã dạy).</p>`
   : '<div class="empty">Tháng này chưa có buổi dạy nào.</div>'}`;
 };
 AFTER.income = () => {

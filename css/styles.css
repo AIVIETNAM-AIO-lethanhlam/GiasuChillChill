@@ -3,7 +3,7 @@
   --bg:#F3F4F9; --surface:#FFFFFF; --surface-2:#ECEEF6; --ink:#1C1A2E; --muted:#66647E; --line:#DADCE8;
   --accent:#4B3BA6; --accent-ink:#FFFFFF; --accent-soft:#E8E5F8; --grid:rgba(75,59,166,.10);
   --ok:#1C8657; --ok-soft:#DCF1E6; --warn:#A8650A; --warn-soft:#FAEED6; --bad:#BA3A2E; --bad-soft:#F7E0DC;
-  --plan:#66647E; --plan-soft:#ECECF3; --mk:#1F6FB2; --mk-soft:#DDEBF8;
+  --plan:#66647E; --plan-soft:#ECECF3; --mk:#1F6FB2; --mk-soft:#DDEBF8; --nb:#B0367A; --nb-soft:#F7E1EE;
   --shadow:0 1px 2px rgba(28,26,46,.06),0 8px 24px rgba(28,26,46,.07);
   --display:"Baloo 2","Be Vietnam Pro",system-ui,sans-serif;
   --body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -15,7 +15,7 @@
     --bg:#13121B; --surface:#1C1B27; --surface-2:#252434; --ink:#ECEAF6; --muted:#A3A0BA; --line:#33324A;
     --accent:#A797F4; --accent-ink:#17142B; --accent-soft:#2B2650; --grid:rgba(167,151,244,.10);
     --ok:#52C48F; --ok-soft:#163427; --warn:#E6A84C; --warn-soft:#382A12; --bad:#EF7D70; --bad-soft:#3B1D1A;
-    --plan:#A3A0BA; --plan-soft:#2A2939; --mk:#6FB1EE; --mk-soft:#172C40;
+    --plan:#A3A0BA; --plan-soft:#2A2939; --mk:#6FB1EE; --mk-soft:#172C40; --nb:#F08BC4; --nb-soft:#3A1A2D;
     --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
   }
 }
@@ -24,7 +24,7 @@
   --bg:#13121B; --surface:#1C1B27; --surface-2:#252434; --ink:#ECEAF6; --muted:#A3A0BA; --line:#33324A;
   --accent:#A797F4; --accent-ink:#17142B; --accent-soft:#2B2650; --grid:rgba(167,151,244,.10);
   --ok:#52C48F; --ok-soft:#163427; --warn:#E6A84C; --warn-soft:#382A12; --bad:#EF7D70; --bad-soft:#3B1D1A;
-  --plan:#A3A0BA; --plan-soft:#2A2939; --mk:#6FB1EE; --mk-soft:#172C40;
+  --plan:#A3A0BA; --plan-soft:#2A2939; --mk:#6FB1EE; --mk-soft:#172C40; --nb:#F08BC4; --nb-soft:#3A1A2D;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
 }
 *{box-sizing:border-box}
@@ -69,6 +69,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none}
 .pill.done{background:var(--ok-soft);color:var(--ok)}
 .pill.planned{background:var(--plan-soft);color:var(--plan)}
 .pill.off_s{background:var(--warn-soft);color:var(--warn)}
+.pill.off_n{background:var(--nb-soft);color:var(--nb)}
 .pill.off_t{background:var(--bad-soft);color:var(--bad)}
 .pill.mk{background:var(--mk-soft);color:var(--mk)}
 .dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
@@ -149,6 +150,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none}
 .ev .l2{color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ev.done{border-color:var(--ok);background:var(--ok-soft)}
 .ev.off_s{border-color:var(--warn);background:var(--warn-soft)}
+.ev.off_n{border-color:var(--nb);background:var(--nb-soft)}
 .ev.off_t{border-color:var(--bad);background:var(--bad-soft)}
 .ev.off_s b,.ev.off_t b{text-decoration:line-through;text-decoration-thickness:1.5px}
 .ev.mkb{box-shadow:inset 0 0 0 1px var(--mk)}
@@ -195,6 +197,7 @@ tfoot td{font-weight:800;background:var(--surface-2)}
 .seg button.on.done{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
 .seg button.on.planned{background:var(--plan-soft);border-color:var(--plan);color:var(--ink)}
 .seg button.on.off_s{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.seg button.on.off_n{background:var(--nb-soft);border-color:var(--nb);color:var(--nb)}
 .seg button.on.off_t{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
 .seg button.on.gen{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .slot{display:grid;grid-template-columns:1.15fr .95fr .95fr 1.1fr 1.15fr auto;gap:6px;align-items:center}
@@ -217,6 +220,7 @@ tfoot td{font-weight:800;background:var(--surface-2)}
 .invoice .ikv dd{margin:0;font-weight:700;text-align:right}
 .invoice .dates{display:flex;flex-wrap:wrap;gap:4px}
 .invoice .dates span{background:#E8E5F8;color:#4B3BA6;border-radius:6px;padding:1px 6px;font-size:.76rem;font-weight:700;font-variant-numeric:tabular-nums}
+.invoice .dates span.nb{background:#F7E1EE;color:#B0367A}
 .invoice .dates span.x{background:#F3F3F6;color:#9A98AE;text-decoration:line-through}
 .invoice .total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid #E2E2EC;padding-top:10px}
 .invoice .total b{font-family:var(--display);font-size:1.7rem;color:#4B3BA6;font-variant-numeric:tabular-nums}

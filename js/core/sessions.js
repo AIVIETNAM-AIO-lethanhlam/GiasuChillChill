@@ -63,13 +63,13 @@ async function updateSession(sess, patch, feeVal){
   const rec = md.ss[sess.key] || {sid:sess.sid, d:sess.d, t1:sess.t1, t2:sess.t2, sub:sess.sub};
   Object.assign(rec, patch);
   if(patch.s){
-    if(patch.s==='done'){ if(rec.fee==null) rec.fee = feeOf(Object.assign({}, sess, {fee:null})); }
+    if(isPaid(patch.s)){ if(rec.fee==null) rec.fee = feeOf(Object.assign({}, sess, {fee:null})); }
     else delete rec.fee;
   }
   // Sửa học phí riêng cho buổi này: buổi đã dạy lưu vào fee (số tiền tính học phí), buổi chưa dạy lưu vào sfee (giá dự kiến).
   if(feeVal!=null && feeVal!=='' && !isNaN(feeVal)){
     const v=Math.max(0, Number(feeVal));
-    if((rec.s||'planned')==='done') rec.fee=v; else if(rec.s!=='off_s' && rec.s!=='off_t') rec.sfee=v;
+    if(isPaid(rec.s||'planned')) rec.fee=v; else if(!isFreeOff(rec.s)) rec.sfee=v;
   }
   md.ss[sess.key]=rec;
   saveMonth(ym);
@@ -116,7 +116,7 @@ async function repairScheduleOrphans(onlySid){
         } else if(targets.length){
           const t=md.ss[targets[0].key]; if(t && !t.p && rec.p) t.p=rec.p;
           delete md.ss[key]; moveRow(targets[0].key); changed=true;   // trùng với buổi của lịch mới
-        } else if(rec.s==='done'){
+        } else if(isPaid(rec.s)){
           rec.mk=1; changed=true;                                      // đã dạy thật, giữ lại như buổi dạy bù
         } else { delete md.ss[key]; moveRow(null); changed=true; }
       }

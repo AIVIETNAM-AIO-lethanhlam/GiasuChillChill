@@ -26,8 +26,13 @@ const STATUS = {
   planned:{label:'Chưa ghi nhận', short:'Theo lịch'},
   done:{label:'Đã dạy', short:'Đã dạy'},
   off_s:{label:'HS xin nghỉ', short:'HS nghỉ'},
+  off_n:{label:'HS nghỉ không phép', short:'Nghỉ không phép'},
   off_t:{label:'GS nghỉ / hủy', short:'GS nghỉ'}
 };
+/* Buổi được tính tiền: đã dạy, hoặc HS nghỉ không phép trước (gia sư tự nhập học phí). Buổi vắng: mọi kiểu nghỉ. */
+const isPaid = st => st==='done' || st==='off_n';
+const isAbsent = st => st==='off_s' || st==='off_t' || st==='off_n';
+const isFreeOff = st => st==='off_s' || st==='off_t';
 const HW = { full:'Làm đầy đủ', part:'Làm một phần', none:'Không làm', na:'Không giao bài' };
 const ICON = {
   home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',

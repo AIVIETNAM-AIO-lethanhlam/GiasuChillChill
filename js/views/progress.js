@@ -13,7 +13,7 @@ const sortRows = rows => rows.sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999
 async function getTable(ym, sid){
   const md=await getMonth(ym); if(!md.pt || typeof md.pt!=='object') md.pt={};
   if(!Array.isArray(md.pt[sid]) || !md.pt[sid].length){
-    const ss=(await sessionsForMonth(ym)).filter(s=>s.sid===sid && s.s!=='off_s' && s.s!=='off_t');
+    const ss=(await sessionsForMonth(ym)).filter(s=>s.sid===sid && !isAbsent(s.s));
     md.pt[sid]=ss.map(rowFromSession);
   }
   return md.pt[sid];
@@ -31,14 +31,14 @@ VIEWS.progress = async () => {
   const st=stuById(App.prog.sid); const ym=App.prog.ym;
   const ss=(await sessionsForMonth(ym)).filter(s=>s.sid===st.id);
   const rows=sortRows(await getTable(ym, st.id));
-  const done=ss.filter(s=>s.s==='done'), offS=ss.filter(s=>s.s==='off_s'), offT=ss.filter(s=>s.s==='off_t');
+  const done=ss.filter(s=>s.s==='done'), offS=ss.filter(s=>s.s==='off_s'), offT=ss.filter(s=>s.s==='off_t'), offN=ss.filter(s=>s.s==='off_n');
   const hwGiven=rows.filter(r=>(r.hw||'').trim()).length;
   const checked=rows.filter(r=>r.hwPrev);
   const avg = checked.length ? checked.reduce((a,r)=>a+Number(r.hwPrev),0)/checked.length : null;
   const full = checked.filter(r=>r.hwPrev==='100').length;
   const latest=[...rows].reverse().find(r=>(r.lesson||'').trim() && r.d);
   const [y,m]=ym.split('-').map(Number); const minD=`${ym}-01`, maxD=`${ym}-${pad(new Date(y,m,0).getDate())}`;
-  const offDates=new Set(ss.filter(s=>s.s==='off_s'||s.s==='off_t').map(s=>s.d));
+  const offDates=new Set(ss.filter(s=>isAbsent(s.s)).map(s=>s.d));
   const doneDates=new Set(done.map(s=>s.d));
   const rowHtml=(r,i)=>`<tr data-row="${r.id}">
       <td class="stt">${i+1}</td>
@@ -59,7 +59,7 @@ VIEWS.progress = async () => {
   </div>
   <div class="stats" style="margin-bottom:16px">
     <div class="stat"><span class="eyebrow">Buổi đã học</span><span class="v">${done.length}</span><span class="small muted">${done.filter(s=>s.mk).length?`gồm ${done.filter(s=>s.mk).length} buổi bù · `:''}${ss.filter(s=>s.s==='planned').length} buổi chưa đánh dấu</span></div>
-    <div class="stat"><span class="eyebrow">Buổi nghỉ</span><span class="v" style="color:${offS.length+offT.length?'var(--warn)':'inherit'}">${offS.length+offT.length}</span><span class="small muted">HS xin nghỉ ${offS.length} · GS nghỉ ${offT.length}</span></div>
+    <div class="stat"><span class="eyebrow">Buổi nghỉ</span><span class="v" style="color:${offS.length+offT.length+offN.length?'var(--warn)':'inherit'}">${offS.length+offT.length+offN.length}</span><span class="small muted">HS xin nghỉ ${offS.length} · không phép ${offN.length} · GS nghỉ ${offT.length}</span></div>
     <div class="stat"><span class="eyebrow">Bài tập về nhà</span><span class="v">${hwGiven}</span><span class="small muted">buổi có giao BTVN · đã kiểm tra ${checked.length}</span></div>
     <div class="stat"><span class="eyebrow">Mức hoàn thành BTVN</span><span class="v">${avg==null?'—':Math.round(avg)+'%'}</span>
       ${avg==null?'<span class="small muted">chưa kiểm tra buổi nào</span>':`<div class="bar" style="margin:4px 0 2px"><i style="width:${avg}%;background:${avg>=80?'var(--ok)':avg>=50?'var(--warn)':'var(--bad)'}"></i></div><span class="small muted">làm đủ 100%: ${full}/${checked.length} buổi</span>`}</div>
@@ -114,14 +114,14 @@ AFTER.progress = () => {
   $('#ptAdd').onclick=()=>{ const t=todayStr(); const last=rows.filter(r=>r.d).slice(-1)[0];
     rows.push({id:uid(), d: ymOfToday(ym)?t:'', subs: last?.subs?.length?[...last.subs]:(st.subjects||[]).slice(0,1), hwPrev:'', lesson:'', hw:'', note:''});
     sortRows(rows); saveTable(ym,true); renderMain(); };
-  $('#ptSync').onclick=async()=>{ const ss=(await sessionsForMonth(ym)).filter(s=>s.sid===sid && s.s!=='off_s' && s.s!=='off_t');
+  $('#ptSync').onclick=async()=>{ const ss=(await sessionsForMonth(ym)).filter(s=>s.sid===sid && !isAbsent(s.s));
     let n=0; for(const s of ss){ if(rows.some(r=>r.key===s.key || r.d===s.d)) continue; rows.push(rowFromSession(s)); n++; }
     const empties=rows.filter(r=>!r.d && !r.lesson && !r.hw && !r.hwPrev && !r.note); if(n && empties.length) empties.forEach(e=>rows.splice(rows.indexOf(e),1));
     if(n){ sortRows(rows); saveTable(ym,true); toast(`Đã thêm ${n} dòng theo lịch`); renderMain(); } else toast('Bảng đã có đủ các buổi theo lịch'); };
   const cr=$('#copyReport'); if(cr) cr.onclick=async()=>{
     const ss=(await sessionsForMonth(ym)).filter(s=>s.sid===sid);
     const lines=[`BÁO CÁO HỌC TẬP ${ymLabel(ym).toUpperCase()}`, `Học sinh: ${st.name} – Lớp ${st.grade}`,
-      `Số buổi đã học: ${ss.filter(s=>s.s==='done').length} · Xin nghỉ: ${ss.filter(s=>s.s==='off_s').length}`];
+      `Số buổi đã học: ${ss.filter(s=>s.s==='done').length} · Xin nghỉ: ${ss.filter(s=>s.s==='off_s').length} · Nghỉ không phép: ${ss.filter(s=>s.s==='off_n').length}`];
     const ck=rows.filter(r=>r.hwPrev); if(ck.length) lines.push(`Mức hoàn thành BTVN trung bình: ${Math.round(ck.reduce((a,r)=>a+Number(r.hwPrev),0)/ck.length)}%`);
     lines.push('');
     rows.filter(r=>r.d && (r.lesson||r.hw||r.hwPrev||r.note)).forEach((r,i)=>{ lines.push(`${i+1}. ${fmtD(r.d)}${(r.subs||[]).length?` [${r.subs.join(', ')}]`:''}${r.lesson?`: ${r.lesson.replace(/\n+/g,'; ')}`:''}`); if(r.hwPrev) lines.push(`   BTVN buổi trước: ${HWP_L[r.hwPrev]}`); if(r.hw) lines.push(`   BTVN: ${r.hw.replace(/\n+/g,'; ')}`); if(r.note) lines.push(`   Lưu ý: ${r.note.replace(/\n+/g,'; ')}`); });

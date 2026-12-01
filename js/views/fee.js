@@ -6,7 +6,7 @@ async function computeFee(){
   let from=F.from, to=F.to; if(from>to) [from,to]=[to,from];
   const label=`${fmtFull(from)} – ${fmtFull(to)}`;
   const ss=(await sessionsInRange(from,to)).filter(s=>s.sid===st.id);
-  const done=ss.filter(s=>s.s==='done'); const planned=ss.filter(s=>s.s==='planned'); const off=ss.filter(s=>s.s==='off_s'||s.s==='off_t');
+  const done=ss.filter(s=>isPaid(s.s)); const planned=ss.filter(s=>s.s==='planned'); const off=ss.filter(s=>isFreeOff(s.s));
   const charged = F.incPlanned ? [...done,...planned].sort((a,b)=>(a.d+a.t1).localeCompare(b.d+b.t1)) : done;
   const base = charged.reduce((a,s)=>a+feeOf(s),0);
   const adj = Number(F.adj)||0;
@@ -38,7 +38,8 @@ VIEWS.fee = async () => {
     <div class="card stack">
       <div class="eyebrow">${esc(r.label)}</div>
       <div class="row" style="gap:6px">
-        <span class="pill done">${r.done.length} đã dạy</span>
+        <span class="pill done">${r.done.filter(s=>s.s==='done').length} đã dạy</span>
+        ${r.done.some(s=>s.s==='off_n')?`<span class="pill off_n">${r.done.filter(s=>s.s==='off_n').length} nghỉ không phép (có tính phí)</span>`:''}
         ${r.planned.length?`<span class="pill planned">${r.planned.length} chưa đánh dấu</span>`:''}
         <span class="pill off_s">${r.off.length} buổi nghỉ (không tính)</span>
       </div>
@@ -90,8 +91,9 @@ function showInvoice(r){
             ${st.parent?`<dt>Phụ huynh</dt><dd>${esc(st.parent)}</dd>`:''}
           </dl>
           <div>
-            <div style="font-size:.75rem;font-weight:700;letter-spacing:.06em;color:#66647E;margin-bottom:5px">CÁC BUỔI ĐÃ HỌC</div>
-            <div class="dates">${r.charged.map(s=>`<span>${fmtDD(s.d)}</span>`).join('')}${r.off.map(s=>`<span class="x" title="Nghỉ, không tính">${fmtDD(s.d)}</span>`).join('')}</div>
+            <div style="font-size:.75rem;font-weight:700;letter-spacing:.06em;color:#66647E;margin-bottom:5px">${r.charged.some(s=>s.s==='off_n')?'CÁC BUỔI TÍNH PHÍ':'CÁC BUỔI ĐÃ HỌC'}</div>
+            <div class="dates">${r.charged.map(s=>s.s==='off_n'?`<span class="nb" title="Nghỉ không phép, có tính phí">${fmtDD(s.d)}*</span>`:`<span>${fmtDD(s.d)}</span>`).join('')}${r.off.map(s=>`<span class="x" title="Nghỉ, không tính">${fmtDD(s.d)}</span>`).join('')}</div>
+            ${r.charged.some(s=>s.s==='off_n')?`<div style="font-size:.75rem;color:#B0367A;margin-top:4px">(*) Học sinh nghỉ không phép, vẫn tính học phí</div>`:''}
             ${r.off.length?`<div style="font-size:.75rem;color:#9A98AE;margin-top:4px">Ngày gạch ngang: buổi nghỉ, không tính phí</div>`:''}
           </div>
           <dl class="ikv">
@@ -119,7 +121,7 @@ function showInvoice(r){
   $('#invClose').onclick=close;
   $('#invBg').onclick=e=>{ if(e.target.id==='invBg') close(); };
   $('#invCopy').onclick=()=>{
-    const t=[`THÔNG BÁO HỌC PHÍ – ${r.label}`, `Học sinh: ${st.name} – Lớp ${st.grade}`, `Các buổi đã học (${r.charged.length}): ${r.charged.map(s=>fmtDD(s.d)).join(', ')}`, r.off.length?`Buổi nghỉ không tính: ${r.off.map(s=>fmtDD(s.d)).join(', ')}`:'', ...groups.map(([f,n])=>`${n} buổi × ${money(f)} = ${money(f*n)}`), r.adj?`${App.fee.adjNote||'Điều chỉnh'}: ${money(r.adj)}`:'', `TỔNG: ${money(r.total)}`, P.bankAcc?`Chuyển khoản: ${P.bankName||''} ${P.bankAcc} ${P.bankOwner||''}`.trim():'', `Nội dung CK: ${ck}`, `Gia sư ${P.displayName||''}${P.phone?' – '+P.phone:''}`].filter(Boolean).join('\n');
+    const t=[`THÔNG BÁO HỌC PHÍ – ${r.label}`, `Học sinh: ${st.name} – Lớp ${st.grade}`, `Các buổi tính phí (${r.charged.length}): ${r.charged.map(s=>fmtDD(s.d)+(s.s==='off_n'?' (nghỉ không phép)':'')).join(', ')}`, r.off.length?`Buổi nghỉ không tính: ${r.off.map(s=>fmtDD(s.d)).join(', ')}`:'', ...groups.map(([f,n])=>`${n} buổi × ${money(f)} = ${money(f*n)}`), r.adj?`${App.fee.adjNote||'Điều chỉnh'}: ${money(r.adj)}`:'', `TỔNG: ${money(r.total)}`, P.bankAcc?`Chuyển khoản: ${P.bankName||''} ${P.bankAcc} ${P.bankOwner||''}`.trim():'', `Nội dung CK: ${ck}`, `Gia sư ${P.displayName||''}${P.phone?' – '+P.phone:''}`].filter(Boolean).join('\n');
     copyText(t,'Đã sao chép tin nhắn học phí');
   };
   const sv=$('#invSave'); if(sv) sv.onclick=async()=>{

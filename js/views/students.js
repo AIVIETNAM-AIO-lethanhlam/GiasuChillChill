@@ -145,7 +145,7 @@ async function syncProgressAfterSchedule(st, from){
     const ym=addMonths(start,i);
     const md=await getMonth(ym); const rows=md.pt && md.pt[st.id];
     if(!Array.isArray(rows) || !rows.length) continue;
-    const ss=(await sessionsForMonth(ym)).filter(s=>s.sid===st.id && s.s!=='off_s' && s.s!=='off_t');
+    const ss=(await sessionsForMonth(ym)).filter(s=>s.sid===st.id && !isAbsent(s.s));
     const keys=new Set(ss.map(s=>s.key)); let changed=false;
     for(let j=rows.length-1;j>=0;j--){
       const r=rows[j];
