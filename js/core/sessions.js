@@ -17,12 +17,13 @@ function sessionsFromMonth(ym, md){
       for(const sl of slotsOn(st, ds)){
         if(Number(sl.dow)!==dow) continue;
         const key=`${st.id}_${ds}_${sl.id}`; seen.add(key);
+        if(md.ss[key] && md.ss[key].s==='del') continue; // buổi đã bị xóa khỏi lịch
         out.push(mkSession(key, md.ss[key], {sid:st.id, d:ds, t1:sl.t1, t2:sl.t2, sub:sl.sub, sfee: slotFee(st, sl)}));
       }
     }
   }
   for(const [key,rec] of Object.entries(md.ss)){
-    if(seen.has(key) || !rec || !stuById(rec.sid)) continue;
+    if(seen.has(key) || !rec || !stuById(rec.sid) || rec.s==='del') continue;
     if(!rec.mk && (rec.s||'planned')==='planned' && !rec.p) continue; // stale unedited record
     out.push(mkSession(key, rec, rec));
   }
@@ -61,5 +62,45 @@ async function addMakeup(data){
 async function deleteRecord(sess){
   const ym=sess.d.slice(0,7); const md=await getMonth(ym);
   delete md.ss[sess.key]; saveMonth(ym);
+}
+/* Dọn dữ liệu sau khi đổi lịch: buổi của lịch cũ (đã đánh dấu trước khi đổi) nằm sau ngày đổi lịch
+   được chuyển sang buổi của lịch mới cùng ngày, hoặc xóa nếu trùng. Buổi đã dạy mà ngày đó không còn lịch mới thì giữ lại dưới dạng buổi dạy bù. */
+const isEmptyRow = r => !(r.lesson||'').trim() && !(r.hw||'').trim() && !r.hwPrev && !(r.note||'').trim();
+async function repairScheduleOrphans(onlySid){
+  let changedAny=false;
+  for(const st of App.students){
+    if(onlySid && st.id!==onlySid) continue;
+    const hist=schedList(st); if(!hist.length) continue;
+    const last=[curYM(), hist[hist.length-1].from.slice(0,7)].sort()[1];
+    for(const ym of monthsBetween(hist[0].from, addMonths(last,3))){
+      const md=await getMonth(ym); let changed=false;
+      const rows = md.pt && Array.isArray(md.pt[st.id]) ? md.pt[st.id] : null;
+      for(const [key,rec] of Object.entries(md.ss)){
+        if(!rec || rec.sid!==st.id || rec.mk || rec.s==='del') continue;
+        const m=key.match(/^(.+)_(\d{4}-\d{2}-\d{2})_(.+)$/); if(!m || m[1]!==st.id) continue;
+        const d=m[2], slotId=m[3];
+        if(!schedFromOn(st,d)) continue;                        // ngày này chưa áp dụng lịch đổi
+        const cur=slotsOn(st,d); if(cur.some(sl=>sl.id===slotId)) continue; // vẫn thuộc lịch hiện tại
+        const dow=parseD(d).getDay();
+        const targets=cur.filter(sl=>Number(sl.dow)===dow).map(sl=>({sl, key:`${st.id}_${d}_${sl.id}`}));
+        const meaningful = r => r && ((r.s && r.s!=='planned') || r.p || r.mk);
+        const free = targets.find(t=>!meaningful(md.ss[t.key]));
+        const moveRow = (to) => { if(!rows) return; const i=rows.findIndex(r=>r.key===key); if(i<0) return;
+          if(to && !rows.some(r=>r.key===to)) rows[i].key=to; else if(isEmptyRow(rows[i])) rows.splice(i,1); };
+        if(!meaningful(rec)){ delete md.ss[key]; moveRow(null); changed=true; continue; }
+        if(free){
+          const nr=Object.assign({}, rec, {t1:free.sl.t1, t2:free.sl.t2, sub:free.sl.sub}); delete nr.sfee;
+          md.ss[free.key]=nr; delete md.ss[key]; moveRow(free.key); changed=true;
+        } else if(targets.length){
+          const t=md.ss[targets[0].key]; if(t && !t.p && rec.p) t.p=rec.p;
+          delete md.ss[key]; moveRow(targets[0].key); changed=true;   // trùng với buổi của lịch mới
+        } else if(rec.s==='done'){
+          rec.mk=1; changed=true;                                      // đã dạy thật, giữ lại như buổi dạy bù
+        } else { delete md.ss[key]; moveRow(null); changed=true; }
+      }
+      if(changed){ saveMonth(ym); changedAny=true; }
+    }
+  }
+  return changedAny;
 }
 const stuLine = s => { const st=stuById(s.sid); return st ? `${st.name} · Lớp ${st.grade}` : '—'; };

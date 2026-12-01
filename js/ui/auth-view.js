@@ -140,4 +140,5 @@ async function enterApp(u){
   let hash=''; try{ hash=location.hash.replace('#',''); }catch(e){}
   if(NAV.some(n=>n.k===hash)) App.view=hash;
   renderShell();
+  repairScheduleOrphans().then(ch=>{ if(ch && App.u){ toast('Đã dọn các buổi của lịch cũ sau ngày đổi lịch'); renderMain(); } }).catch(e=>console.warn('repair',e));
 }

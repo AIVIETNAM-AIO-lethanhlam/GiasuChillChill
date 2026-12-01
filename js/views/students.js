@@ -197,7 +197,7 @@ function scheduleForm(stu){
       const f=b.dataset.rsrmyes;
       stu.sched = schedList(stu).filter(c=>c.from!==f);
       Store.cache[K.students(App.u)].list=App.students; saveStudents();
-      await syncProgressAfterSchedule(stu, f);
+      await repairScheduleOrphans(stu.id); await syncProgressAfterSchedule(stu, f);
       closeModal(); toast(`Đã xóa lần đổi lịch từ ${fmtFull(f)}`); renderMain();
     });
     $('#rsForm').onsubmit = async e => {
@@ -213,7 +213,7 @@ function scheduleForm(stu){
       const btn=e.submitter||$('#rsForm button[type=submit]'); if(btn) btn.disabled=true;
       stu.sched = schedList(stu).filter(c=>c.from!==from).concat([{from, slots:slots.map(sl=>({id:sl.id, dow:Number(sl.dow), t1:sl.t1, t2:sl.t2, sub:sl.sub, fee:sl.fee}))}]).sort((a,b)=>a.from.localeCompare(b.from));
       Store.cache[K.students(App.u)].list=App.students; saveStudents();
-      await syncProgressAfterSchedule(stu, from);
+      await repairScheduleOrphans(stu.id); await syncProgressAfterSchedule(stu, from);
       closeModal(); toast(`Đã đổi lịch ${stu.name} từ ${fmtFull(from)}`); renderMain();
     };
   };
